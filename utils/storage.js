@@ -1,0 +1,76 @@
+// Tab Time Capsule Storage Utility Module
+(function (global) {
+  const DEFAULT_SETTINGS = {
+    autoCloseOnSave: true,
+    includePinnedTabs: false
+  };
+
+  const Storage = {
+    async getSettings() {
+      const data = await chrome.storage.local.get("capsuleSettings");
+      return { ...DEFAULT_SETTINGS, ...(data.capsuleSettings || {}) };
+    },
+
+    async saveSettings(newSettings) {
+      const current = await this.getSettings();
+      const updated = { ...current, ...newSettings };
+      await chrome.storage.local.set({ capsuleSettings: updated });
+      return updated;
+    },
+
+    async getCapsules() {
+      const data = await chrome.storage.local.get("timeCapsules");
+      return data.timeCapsules || [];
+    },
+
+    async saveCapsule(capsule) {
+      const capsules = await this.getCapsules();
+      const newEntry = {
+        id: "cap_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7),
+        title: capsule.title || ("Workspace Capsule - " + new Date().toLocaleDateString()),
+        createdMs: Date.now(),
+        createdDateStr: new Date().toLocaleDateString() + " at " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        tabCount: capsule.tabs.length,
+        tags: capsule.tags || ["Workspace"],
+        tabs: capsule.tabs.map(t => ({
+          title: t.title || t.url || 'Untitled Tab',
+          url: t.url,
+          favIconUrl: t.favIconUrl || '',
+          pinned: !!t.pinned
+        }))
+      };
+
+      capsules.unshift(newEntry);
+      await chrome.storage.local.set({ timeCapsules: capsules });
+      return newEntry;
+    },
+
+    async deleteCapsule(id) {
+      const capsules = await this.getCapsules();
+      const filtered = capsules.filter(c => c.id !== id);
+      await chrome.storage.local.set({ timeCapsules: filtered });
+      return filtered;
+    },
+
+    async exportCapsules() {
+      const capsules = await this.getCapsules();
+      return JSON.stringify(capsules, null, 2);
+    },
+
+    async importCapsules(jsonStr) {
+      try {
+        const parsed = JSON.parse(jsonStr);
+        if (!Array.isArray(parsed)) throw new Error("Import data must be a JSON array of capsules.");
+        
+        const existing = await this.getCapsules();
+        const combined = [...parsed, ...existing];
+        await chrome.storage.local.set({ timeCapsules: combined });
+        return { success: true, count: parsed.length };
+      } catch (err) {
+        return { success: false, error: err.message };
+      }
+    }
+  };
+
+  global.CapsuleStorage = Storage;
+})(typeof self !== "undefined" ? self : this);

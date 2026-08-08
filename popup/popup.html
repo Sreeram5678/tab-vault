@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tab Vault</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <path d="M7 8h10"/>
+            <path d="M7 12h10"/>
+            <path d="M7 16h6"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">TAB VAULT</h1>
+          <span class="brand-subtitle">Workspace Manager</span>
+        </div>
+      </div>
+
+      <button class="btn btn-sidepanel" id="open-sidepanel-btn" title="Open Full Side Panel">
+        <span>Side Panel</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </button>
+    </header>
+
+    <!-- Vault Active Window -->
+    <section class="card snap-card">
+      <div class="card-header">
+        <span class="card-tag">NEW VAULT</span>
+        <h2 class="card-title">Archive Active Window</h2>
+      </div>
+      <p class="card-sub">Package open tabs into a vault session and instant memory release.</p>
+
+      <form id="snap-form">
+        <div class="input-wrapper">
+          <svg class="input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <input type="text" id="capsule-title" placeholder="Vault title (e.g. Research Session)" required autocomplete="off">
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Auto-close tabs</span>
+            <span class="setting-desc">Frees memory after vaulting</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-autoclose" checked>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="snap-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Vault Active Window
+        </button>
+      </form>
+    </section>
+
+    <!-- Recent Vaults -->
+    <section class="card">
+      <div class="card-header flex-between">
+        <div>
+          <span class="card-tag">STORAGE</span>
+          <h2 class="card-title">Recent Vaults</h2>
+        </div>
+        <span class="badge-count" id="capsules-count">0</span>
+      </div>
+
+      <div class="capsule-mini-list" id="recent-capsules-list">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+  </div>
+
+  <script src="../utils/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+// Tab Vault Background Service Worker
+importScripts('../utils/storage.js');
+
+chrome.runtime.onInstalled.addListener(() => {
+  console.log('Tab Vault extension installed cleanly.');
+});
+
+// Listener for messages from Popup and Side Panel
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  (async () => {
+    try {
+      if (message.type === 'SNAPSHOT_WINDOW') {
+        const settings = await CapsuleStorage.getSettings();
+        
+        // Target active user window
+        let targetWinId = message.windowId;
+        if (!targetWinId) {
+          const lastFocusedWin = await chrome.windows.getLastFocused();
+          targetWinId = lastFocusedWin ? lastFocusedWin.id : null;
+        }
+
+        if (!targetWinId) {
+          sendResponse({ success: false, error: 'Could not determine active window.' });
+          return;
+        }
+
+        const tabs = await chrome.tabs.query({ windowId: targetWinId });
+        
+        // Filter out restricted chrome:// pages and pinned tabs if configured
+        const filteredTabs = tabs.filter(t => {
+          if (!t.url || t.url.startsWith('chrome://') || t.url.startsWith('chrome-extension://') || t.url.startsWith('about:')) return false;
+          if (t.pinned && !settings.includePinnedTabs) return false;
+          return true;
+        });
+
+        if (filteredTabs.length === 0) {
+          sendResponse({ success: false, error: 'No valid web pages found to vault in current window.' });
+          return;
+        }
+
+        const title = message.title || `Workspace (${filteredTabs.length} Tabs)`;
+        const savedCapsule = await CapsuleStorage.saveCapsule({
+          title,
+          tabs: filteredTabs,
+          tags: message.tags || ['Workspace']
+        });
+
+        // Auto-close tabs if enabled
+        if (settings.autoCloseOnSave) {
+          const tabIdsToClose = filteredTabs.map(t => t.id);
+          // Open a new blank tab first so window stays open
+          await chrome.tabs.create({ windowId: targetWinId, active: true });
+          await chrome.tabs.remove(tabIdsToClose);
+        }
+
+        sendResponse({ success: true, capsule: savedCapsule });
+
+      } else if (message.type === 'RESTORE_CAPSULE_WINDOW') {
+        const { capsuleId } = message;
+        const capsules = await CapsuleStorage.getCapsules();
+        const target = capsules.find(c => c.id === capsuleId);
+
+        if (!target || !target.tabs || target.tabs.length === 0) {
+          sendResponse({ success: false, error: 'Vault not found or empty.' });
+          return;
+        }
+
+        const validUrls = target.tabs
+          .map(t => t.url)
+          .filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+
+        if (validUrls.length === 0) {
+          sendResponse({ success: false, error: 'No valid web URLs in this vault.' });
+          return;
+        }
+
+        try {
+          // Attempt opening in a clean new window
+          const newWin = await chrome.windows.create({ url: validUrls, focused: true });
+          sendResponse({ success: true, windowId: newWin.id });
+        } catch (winErr) {
+          console.warn('chrome.windows.create failed, falling back to tabs.create:', winErr);
+          // Fallback: create tabs in current focused window
+          const lastFocusedWin = await chrome.windows.getLastFocused();
+          for (const url of validUrls) {
+            await chrome.tabs.create({ url, windowId: lastFocusedWin ? lastFocusedWin.id : undefined });
+          }
+          sendResponse({ success: true });
+        }
+
+      } else if (message.type === 'OPEN_SIDE_PANEL') {
+        let winId = message.windowId;
+        if (!winId) {
+          const lastWin = await chrome.windows.getLastFocused();
+          winId = lastWin ? lastWin.id : undefined;
+        }
+
+        if (winId) {
+          await chrome.sidePanel.open({ windowId: winId });
+          sendResponse({ success: true });
+        } else {
+          sendResponse({ success: false, error: 'Window ID not available.' });
+        }
+      }
+    } catch (err) {
+      console.error('Service worker error:', err);
+      sendResponse({ success: false, error: err.message });
+    }
+  })();
+  return true; // Keep async channel open
+});

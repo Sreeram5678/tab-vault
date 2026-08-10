@@ -124,15 +124,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
 
         <div class="tabs-container">
-          ${cap.tabs.map(t => `
-            <div class="tab-row">
-              <div class="tab-info">
-                ${t.favIconUrl ? `<img src="${escapeHtml(t.favIconUrl)}" class="tab-favicon" onerror="this.style.display='none'">` : '🌐'}
-                <a href="${escapeHtml(t.url)}" target="_blank" class="tab-link" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</a>
-              </div>
-              <button class="tab-restore-single" data-url="${escapeHtml(t.url)}" title="Open Tab">↗</button>
+          <div class="tab-selection-bar">
+            <label class="select-all-label">
+              <input type="checkbox" class="select-all-checkbox"> Select All
+            </label>
+            <div class="selection-actions">
+              <button class="btn-subtle-action restore-selected-btn" disabled>Restore (0) ↗</button>
+              <button class="btn-subtle-danger remove-selected-btn" disabled>Remove (0)</button>
             </div>
-          `).join('')}
+          </div>
+          <div class="tab-rows-wrapper">
+            ${cap.tabs.map((t, idx) => `
+              <div class="tab-row" data-index="${idx}">
+                <input type="checkbox" class="tab-select-checkbox" data-index="${idx}" data-url="${escapeHtml(t.url)}">
+                <div class="tab-info">
+                  ${t.favIconUrl ? `<img src="${escapeHtml(t.favIconUrl)}" class="tab-favicon" onerror="this.style.display='none'">` : '🌐'}
+                  <a href="${escapeHtml(t.url)}" target="_blank" class="tab-link" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</a>
+                </div>
+                <div class="tab-row-actions">
+                  <button class="tab-restore-single" data-url="${escapeHtml(t.url)}" title="Open Tab">↗</button>
+                  <button class="tab-delete-single" data-index="${idx}" title="Remove Tab">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
         </div>
       `;
 
@@ -141,11 +156,73 @@ document.addEventListener('DOMContentLoaded', async () => {
       const tabsContainer = card.querySelector('.tabs-container');
       const restoreWinBtn = card.querySelector('.restore-win-btn');
       const deleteCapBtn = card.querySelector('.delete-cap-btn');
+      const selectAllCheckbox = card.querySelector('.select-all-checkbox');
+      const tabCheckboxes = card.querySelectorAll('.tab-select-checkbox');
+      const restoreSelectedBtn = card.querySelector('.restore-selected-btn');
+      const removeSelectedBtn = card.querySelector('.remove-selected-btn');
 
       // Toggle Tab List
       toggleBtn.addEventListener('click', () => {
         tabsContainer.classList.toggle('open');
         toggleBtn.textContent = tabsContainer.classList.contains('open') ? `▲ Hide Tabs` : `▼ View ${cap.tabCount} Tabs`;
+      });
+
+      // Selection State Helper
+      const updateSelectionState = () => {
+        const checkedBoxes = Array.from(tabCheckboxes).filter(cb => cb.checked);
+        const count = checkedBoxes.length;
+
+        restoreSelectedBtn.disabled = count === 0;
+        restoreSelectedBtn.textContent = `Restore (${count}) ↗`;
+
+        removeSelectedBtn.disabled = count === 0;
+        removeSelectedBtn.textContent = `Remove (${count})`;
+
+        if (count === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (count === tabCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      };
+
+      // Select All Toggle
+      selectAllCheckbox.addEventListener('change', () => {
+        tabCheckboxes.forEach(cb => { cb.checked = selectAllCheckbox.checked; });
+        updateSelectionState();
+      });
+
+      // Individual Checkbox Toggle
+      tabCheckboxes.forEach(cb => {
+        cb.addEventListener('change', updateSelectionState);
+      });
+
+      // Restore Selected Tabs
+      restoreSelectedBtn.addEventListener('click', async () => {
+        const checkedBoxes = Array.from(tabCheckboxes).filter(cb => cb.checked);
+        const urls = checkedBoxes.map(cb => cb.getAttribute('data-url')).filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+        
+        if (urls.length === 0) return;
+
+        for (let i = 0; i < urls.length; i++) {
+          await chrome.tabs.create({ url: urls[i], active: i === urls.length - 1 });
+        }
+      });
+
+      // Remove Selected Tabs (Batch)
+      removeSelectedBtn.addEventListener('click', async () => {
+        const checkedIndices = Array.from(tabCheckboxes)
+          .filter(cb => cb.checked)
+          .map(cb => parseInt(cb.getAttribute('data-index'), 10));
+
+        if (checkedIndices.length === 0) return;
+
+        await CapsuleStorage.removeTabsFromCapsule(cap.id, checkedIndices);
+        await loadCapsules();
       });
 
       // Restore Full Window
@@ -166,7 +243,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         restoreWinBtn.textContent = 'Restore Window ↗';
       });
 
-      // Two-click inline delete to avoid popup confirm blocking
+      // Two-click inline delete for whole vault
       let deleteConfirmState = false;
       deleteCapBtn.addEventListener('click', async () => {
         if (!deleteConfirmState) {
@@ -192,6 +269,16 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
             await chrome.tabs.create({ url, active: true });
           }
+        });
+      });
+
+      // Single Tab Delete
+      card.querySelectorAll('.tab-delete-single').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const index = parseInt(btn.getAttribute('data-index'), 10);
+          await CapsuleStorage.removeTabsFromCapsule(cap.id, [index]);
+          await loadCapsules();
         });
       });
 

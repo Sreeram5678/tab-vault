@@ -52,6 +52,26 @@
       return filtered;
     },
 
+    async removeTabsFromCapsule(capsuleId, tabIndices) {
+      const capsules = await this.getCapsules();
+      const targetIndex = capsules.findIndex(c => c.id === capsuleId);
+      if (targetIndex === -1) return null;
+
+      const targetCapsule = capsules[targetIndex];
+      const indexSet = new Set(tabIndices);
+      targetCapsule.tabs = targetCapsule.tabs.filter((_, idx) => !indexSet.has(idx));
+      targetCapsule.tabCount = targetCapsule.tabs.length;
+
+      if (targetCapsule.tabCount === 0) {
+        capsules.splice(targetIndex, 1);
+      } else {
+        capsules[targetIndex] = targetCapsule;
+      }
+
+      await chrome.storage.local.set({ timeCapsules: capsules });
+      return capsules;
+    },
+
     async exportCapsules() {
       const capsules = await this.getCapsules();
       return JSON.stringify(capsules, null, 2);

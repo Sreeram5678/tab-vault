@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     recentList.innerHTML = '';
 
     if (!capsules || capsules.length === 0) {
-      recentList.innerHTML = '<div style="color:#7a7a82; font-size:11px; text-align:center; padding:12px;">No vaults saved yet.</div>';
+      recentList.innerHTML = '<div style="color:var(--text-sub); font-size:11px; text-align:center; padding:12px;">No vaults saved yet.</div>';
       return;
     }
 

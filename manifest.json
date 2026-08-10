@@ -25,5 +25,14 @@
   },
   "background": {
     "service_worker": "background/service-worker.js"
+  },
+  "commands": {
+    "stash_active_window": {
+      "suggested_key": {
+        "default": "Alt+Shift+V",
+        "mac": "Command+Shift+V"
+      },
+      "description": "Instantly stash all open tabs in active window into a Vault"
+    }
   }
 }

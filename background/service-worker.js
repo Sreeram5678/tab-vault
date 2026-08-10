@@ -5,55 +5,67 @@ chrome.runtime.onInstalled.addListener(() => {
   console.log('Tab Vault extension installed cleanly.');
 });
 
+// Helper function to stash open window tabs
+async function stashWindow(windowId, customTitle, customTags) {
+  const settings = await CapsuleStorage.getSettings();
+  
+  let targetWinId = windowId;
+  if (!targetWinId) {
+    const lastFocusedWin = await chrome.windows.getLastFocused();
+    targetWinId = lastFocusedWin ? lastFocusedWin.id : null;
+  }
+
+  if (!targetWinId) {
+    return { success: false, error: 'Could not determine active window.' };
+  }
+
+  const tabs = await chrome.tabs.query({ windowId: targetWinId });
+  
+  const filteredTabs = tabs.filter(t => {
+    if (!t.url || t.url.startsWith('chrome://') || t.url.startsWith('chrome-extension://') || t.url.startsWith('about:')) return false;
+    if (t.pinned && !settings.includePinnedTabs) return false;
+    return true;
+  });
+
+  if (filteredTabs.length === 0) {
+    return { success: false, error: 'No valid web pages found to vault in current window.' };
+  }
+
+  const title = customTitle || `Workspace (${filteredTabs.length} Tabs)`;
+  const savedCapsule = await CapsuleStorage.saveCapsule({
+    title,
+    tabs: filteredTabs,
+    tags: customTags || ['Workspace']
+  });
+
+  if (settings.autoCloseOnSave) {
+    const tabIdsToClose = filteredTabs.map(t => t.id);
+    await chrome.tabs.create({ windowId: targetWinId, active: true });
+    await chrome.tabs.remove(tabIdsToClose);
+  }
+
+  return { success: true, capsule: savedCapsule };
+}
+
+// Global Keyboard Command Listener
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command === 'stash_active_window') {
+    try {
+      const result = await stashWindow(null, null, ['QuickStash', 'Shortcut']);
+      console.log('Keyboard shortcut stash result:', result);
+    } catch (err) {
+      console.error('Failed to stash window via command:', err);
+    }
+  }
+});
+
 // Listener for messages from Popup and Side Panel
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     try {
       if (message.type === 'SNAPSHOT_WINDOW') {
-        const settings = await CapsuleStorage.getSettings();
-        
-        // Target active user window
-        let targetWinId = message.windowId;
-        if (!targetWinId) {
-          const lastFocusedWin = await chrome.windows.getLastFocused();
-          targetWinId = lastFocusedWin ? lastFocusedWin.id : null;
-        }
-
-        if (!targetWinId) {
-          sendResponse({ success: false, error: 'Could not determine active window.' });
-          return;
-        }
-
-        const tabs = await chrome.tabs.query({ windowId: targetWinId });
-        
-        // Filter out restricted chrome:// pages and pinned tabs if configured
-        const filteredTabs = tabs.filter(t => {
-          if (!t.url || t.url.startsWith('chrome://') || t.url.startsWith('chrome-extension://') || t.url.startsWith('about:')) return false;
-          if (t.pinned && !settings.includePinnedTabs) return false;
-          return true;
-        });
-
-        if (filteredTabs.length === 0) {
-          sendResponse({ success: false, error: 'No valid web pages found to vault in current window.' });
-          return;
-        }
-
-        const title = message.title || `Workspace (${filteredTabs.length} Tabs)`;
-        const savedCapsule = await CapsuleStorage.saveCapsule({
-          title,
-          tabs: filteredTabs,
-          tags: message.tags || ['Workspace']
-        });
-
-        // Auto-close tabs if enabled
-        if (settings.autoCloseOnSave) {
-          const tabIdsToClose = filteredTabs.map(t => t.id);
-          // Open a new blank tab first so window stays open
-          await chrome.tabs.create({ windowId: targetWinId, active: true });
-          await chrome.tabs.remove(tabIdsToClose);
-        }
-
-        sendResponse({ success: true, capsule: savedCapsule });
+        const result = await stashWindow(message.windowId, message.title, message.tags);
+        sendResponse(result);
 
       } else if (message.type === 'RESTORE_CAPSULE_WINDOW') {
         const { capsuleId } = message;

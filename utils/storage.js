@@ -6,6 +6,10 @@
   };
 
   const Storage = {
+    isValidWebUrl(url) {
+      return typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'));
+    },
+
     async getSettings() {
       const data = await chrome.storage.local.get("capsuleSettings");
       return { ...DEFAULT_SETTINGS, ...(data.capsuleSettings || {}) };

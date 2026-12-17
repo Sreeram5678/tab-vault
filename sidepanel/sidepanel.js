@@ -204,7 +204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Restore Selected Tabs
       restoreSelectedBtn.addEventListener('click', async () => {
         const checkedBoxes = Array.from(tabCheckboxes).filter(cb => cb.checked);
-        const urls = checkedBoxes.map(cb => cb.getAttribute('data-url')).filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+        const urls = checkedBoxes.map(cb => cb.getAttribute('data-url')).filter(CapsuleStorage.isValidWebUrl);
         
         if (urls.length === 0) return;
 
@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.addEventListener('click', async (e) => {
           e.preventDefault();
           const url = btn.getAttribute('data-url');
-          if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+          if (CapsuleStorage.isValidWebUrl(url)) {
             await chrome.tabs.create({ url, active: true });
           }
         });

@@ -79,7 +79,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         const validUrls = target.tabs
           .map(t => t.url)
-          .filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+          .filter(CapsuleStorage.isValidWebUrl);
 
         if (validUrls.length === 0) {
           sendResponse({ success: false, error: 'No valid web URLs in this vault.' });

@@ -8,10 +8,6 @@ def create_tab_vault_icon(size):
     bg_radius = max(2, size // 5)
     draw.rounded_rectangle([0, 0, size, size], radius=bg_radius, fill=(15, 23, 42, 255)) # Dark slate
     
-    padding = max(1, size // 8)
-    w = size - 2 * padding
-    h = size - 2 * padding
-    
     mid_x = size // 2
     mid_y = size // 2
     

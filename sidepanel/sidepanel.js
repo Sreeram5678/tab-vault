@@ -134,19 +134,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
           </div>
           <div class="tab-rows-wrapper">
-            ${cap.tabs.map((t, idx) => `
+            ${(cap.tabs || []).map((t, idx) => {
+              const isSafeUrl = CapsuleStorage.isSafeWebUrl(t.url);
+              const safeTitle = escapeHtml(t.title || t.url || 'Untitled Tab');
+              const safeUrl = escapeHtml(t.url || '');
+              return `
               <div class="tab-row" data-index="${idx}">
-                <input type="checkbox" class="tab-select-checkbox" data-index="${idx}" data-url="${escapeHtml(t.url)}">
+                <input type="checkbox" class="tab-select-checkbox" data-index="${idx}" data-url="${safeUrl}">
                 <div class="tab-info">
                   ${t.favIconUrl ? `<img src="${escapeHtml(t.favIconUrl)}" class="tab-favicon" onerror="this.style.display='none'">` : '🌐'}
-                  <a href="${escapeHtml(t.url)}" target="_blank" class="tab-link" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</a>
+                  ${isSafeUrl
+                    ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="tab-link" title="${safeTitle}">${safeTitle}</a>`
+                    : `<span class="tab-label" title="${safeTitle}">${safeTitle}</span>`}
                 </div>
                 <div class="tab-row-actions">
-                  <button class="tab-restore-single" data-url="${escapeHtml(t.url)}" title="Open Tab">↗</button>
+                  <button class="tab-restore-single" data-url="${safeUrl}" title="${isSafeUrl ? 'Open Tab' : 'Unsupported URL scheme'}"${isSafeUrl ? '' : ' disabled'}>↗</button>
                   <button class="tab-delete-single" data-index="${idx}" title="Remove Tab">✕</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -204,7 +211,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Restore Selected Tabs
       restoreSelectedBtn.addEventListener('click', async () => {
         const checkedBoxes = Array.from(tabCheckboxes).filter(cb => cb.checked);
-        const urls = checkedBoxes.map(cb => cb.getAttribute('data-url')).filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+        const urls = checkedBoxes.map(cb => cb.getAttribute('data-url')).filter(u => CapsuleStorage.isSafeWebUrl(u));
         
         if (urls.length === 0) return;
 
@@ -266,7 +273,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.addEventListener('click', async (e) => {
           e.preventDefault();
           const url = btn.getAttribute('data-url');
-          if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+          if (CapsuleStorage.isSafeWebUrl(url)) {
             await chrome.tabs.create({ url, active: true });
           }
         });

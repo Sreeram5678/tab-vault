@@ -22,7 +22,7 @@ async function stashWindow(windowId, customTitle, customTags) {
   const tabs = await chrome.tabs.query({ windowId: targetWinId });
   
   const filteredTabs = tabs.filter(t => {
-    if (!t.url || t.url.startsWith('chrome://') || t.url.startsWith('chrome-extension://') || t.url.startsWith('about:')) return false;
+    if (!CapsuleStorage.isSafeWebUrl(t.url)) return false;
     if (t.pinned && !settings.includePinnedTabs) return false;
     return true;
   });
@@ -79,7 +79,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         const validUrls = target.tabs
           .map(t => t.url)
-          .filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+          .filter(u => CapsuleStorage.isSafeWebUrl(u));
 
         if (validUrls.length === 0) {
           sendResponse({ success: false, error: 'No valid web URLs in this vault.' });

@@ -379,7 +379,8 @@ body {
   object-fit: contain;
 }
 
-.tab-link {
+.tab-link,
+.tab-label {
   font-size: 11.5px;
   color: var(--text-sub);
   text-decoration: none;
@@ -388,6 +389,11 @@ body {
   text-overflow: ellipsis;
   transition: var(--transition);
   font-weight: 500;
+}
+
+.tab-label {
+  color: var(--text-muted);
+  cursor: default;
 }
 
 .tab-link:hover {
@@ -507,10 +513,15 @@ body {
   transition: var(--transition);
 }
 
-.tab-restore-single:hover {
+.tab-restore-single:hover:not(:disabled) {
   background: var(--primary-bg);
   color: #ffffff;
   border-color: transparent;
+}
+
+.tab-restore-single:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .tab-delete-single {

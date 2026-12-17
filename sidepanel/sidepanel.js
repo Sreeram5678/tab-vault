@@ -84,7 +84,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Update Footer Stats
-    const totalTabs = allCapsules.reduce((sum, c) => sum + (c.tabCount || 0), 0);
+    const totalTabs = allCapsules.reduce((sum, c) => {
+      const count = Number.isFinite(Number(c.tabCount)) ? Math.max(0, Math.trunc(Number(c.tabCount))) : 0;
+      return sum + count;
+    }, 0);
     footerStats.textContent = `${allCapsules.length} Vaults · ${totalTabs} Saved Tabs`;
 
     if (filtered.length === 0) {
@@ -103,6 +106,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     filtered.forEach(cap => {
       const card = document.createElement('div');
       card.className = 'capsule-card';
+      const safeTabCount = Number.isFinite(Number(cap.tabCount)) ? Math.max(0, Math.trunc(Number(cap.tabCount))) : 0;
+      const safeTags = Array.isArray(cap.tags) ? cap.tags : [];
+      const safeTabs = Array.isArray(cap.tabs) ? cap.tabs : [];
 
       card.innerHTML = `
         <div class="capsule-header">
@@ -114,12 +120,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
 
         <div class="capsule-meta">
-          ${cap.tags.map(t => `<span class="tag-badge">${escapeHtml(t)}</span>`).join('')}
-          <span class="tab-count-text">${cap.tabCount} tabs</span>
+          ${safeTags.map(t => `<span class="tag-badge">${escapeHtml(t)}</span>`).join('')}
+          <span class="tab-count-text">${escapeHtml(String(safeTabCount))} tabs</span>
         </div>
 
         <div class="capsule-actions">
-          <button class="tab-items-toggle">▼ View ${cap.tabCount} Tabs</button>
+          <button class="tab-items-toggle">▼ View ${escapeHtml(String(safeTabCount))} Tabs</button>
           <button class="btn btn-primary restore-win-btn">Restore Window ↗</button>
         </div>
 
@@ -134,7 +140,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
           </div>
           <div class="tab-rows-wrapper">
-            ${cap.tabs.map((t, idx) => `
+            ${safeTabs.map((t, idx) => `
               <div class="tab-row" data-index="${idx}">
                 <input type="checkbox" class="tab-select-checkbox" data-index="${idx}" data-url="${escapeHtml(t.url)}">
                 <div class="tab-info">
@@ -164,7 +170,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Toggle Tab List
       toggleBtn.addEventListener('click', () => {
         tabsContainer.classList.toggle('open');
-        toggleBtn.textContent = tabsContainer.classList.contains('open') ? `▲ Hide Tabs` : `▼ View ${cap.tabCount} Tabs`;
+        toggleBtn.textContent = tabsContainer.classList.contains('open') ? `▲ Hide Tabs` : `▼ View ${safeTabCount} Tabs`;
       });
 
       // Selection State Helper

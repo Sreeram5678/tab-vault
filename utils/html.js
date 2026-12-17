@@ -1,7 +1,7 @@
 // Tab Time Capsule HTML Utility Module
 (function (global) {
   function escapeHtml(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str).replace(/[&<>"']/g, (m) => ({
       '&': '&amp;',
       '<': '&lt;',

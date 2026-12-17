@@ -220,6 +220,127 @@ body {
   box-shadow: 0 0 0 3px rgba(184, 115, 82, 0.15);
 }
 
+/* ── INLINE STATUS & RECOVERY BANNER ── */
+.status-banner {
+  margin: 12px 16px 0 16px;
+  padding: 13px 14px;
+  border-radius: var(--radius-lg);
+  background: #fdf2f2;
+  border: 1px solid #eccaca;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+  transition: var(--transition);
+}
+
+.status-banner--success {
+  background: var(--card-bg);
+  border-color: var(--card-border-hover);
+}
+
+.status-banner-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.status-banner-icon {
+  color: #b85c5c;
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-banner--success .status-banner-icon {
+  color: var(--accent-terracotta);
+}
+
+.status-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.status-banner-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5c2b2b;
+  line-height: 1.35;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+
+.status-banner--success .status-banner-title {
+  color: var(--text-main);
+}
+
+.status-banner-message {
+  font-size: 12px;
+  color: #7d4a4a;
+  margin-top: 2px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.status-banner--success .status-banner-message {
+  color: var(--text-sub);
+}
+
+.status-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.status-banner-btn-primary {
+  background: #b85c5c;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.status-banner-btn-primary:hover {
+  background: #a34e4e;
+}
+
+.status-banner-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.status-banner-btn-dismiss {
+  background: transparent;
+  color: #7d4a4a;
+  border: none;
+  border-radius: var(--radius-xs);
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.status-banner-btn-dismiss:hover {
+  color: #5c2b2b;
+  background: var(--rose-glow);
+}
+
+.status-banner--success .status-banner-btn-dismiss {
+  color: var(--text-sub);
+}
+
+.status-banner--success .status-banner-btn-dismiss:hover {
+  color: var(--text-main);
+  background: var(--accent-subtle);
+}
+
 /* ── CAPSULE LIST ── */
 .capsule-list {
   flex: 1;

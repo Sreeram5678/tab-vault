@@ -11,7 +11,8 @@
   "permissions": [
     "tabs",
     "storage",
-    "sidePanel"
+    "sidePanel",
+    "favicon"
   ],
   "host_permissions": [
     "<all_urls>"

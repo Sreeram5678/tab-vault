@@ -133,38 +133,111 @@ document.addEventListener('DOMContentLoaded', async () => {
               <button class="btn-subtle-danger remove-selected-btn" disabled>Remove (0)</button>
             </div>
           </div>
-          <div class="tab-rows-wrapper">
-            ${cap.tabs.map((t, idx) => `
-              <div class="tab-row" data-index="${idx}">
-                <input type="checkbox" class="tab-select-checkbox" data-index="${idx}" data-url="${escapeHtml(t.url)}">
-                <div class="tab-info">
-                  ${t.favIconUrl ? `<img src="${escapeHtml(t.favIconUrl)}" class="tab-favicon" onerror="this.style.display='none'">` : '🌐'}
-                  <a href="${escapeHtml(t.url)}" target="_blank" class="tab-link" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</a>
-                </div>
-                <div class="tab-row-actions">
-                  <button class="tab-restore-single" data-url="${escapeHtml(t.url)}" title="Open Tab">↗</button>
-                  <button class="tab-delete-single" data-index="${idx}" title="Remove Tab">✕</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
+          <div class="tab-rows-wrapper"></div>
         </div>
       `;
 
       // Elements
       const toggleBtn = card.querySelector('.tab-items-toggle');
       const tabsContainer = card.querySelector('.tabs-container');
+      const tabRowsWrapper = card.querySelector('.tab-rows-wrapper');
       const restoreWinBtn = card.querySelector('.restore-win-btn');
       const deleteCapBtn = card.querySelector('.delete-cap-btn');
       const selectAllCheckbox = card.querySelector('.select-all-checkbox');
-      const tabCheckboxes = card.querySelectorAll('.tab-select-checkbox');
       const restoreSelectedBtn = card.querySelector('.restore-selected-btn');
       const removeSelectedBtn = card.querySelector('.remove-selected-btn');
 
-      // Toggle Tab List
+      // Build tab rows via DOM APIs (deferring favicon <img> creation until expansion)
+      const faviconSlots = [];
+      const tabs = Array.isArray(cap.tabs) ? cap.tabs : [];
+
+      tabs.forEach((t, idx) => {
+        const tabUrl = typeof t.url === 'string' ? t.url : '';
+        const tabTitle = (typeof t.title === 'string' && t.title) ? t.title : (tabUrl || 'Untitled Tab');
+
+        const row = document.createElement('div');
+        row.className = 'tab-row';
+        row.dataset.index = String(idx);
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'tab-select-checkbox';
+        checkbox.dataset.index = String(idx);
+        checkbox.dataset.url = tabUrl;
+
+        const tabInfo = document.createElement('div');
+        tabInfo.className = 'tab-info';
+
+        const iconSlot = document.createElement('span');
+        iconSlot.className = 'tab-favicon-slot';
+        iconSlot.textContent = '🌐';
+        faviconSlots.push({ slot: iconSlot, url: tabUrl });
+
+        const link = document.createElement('a');
+        link.className = 'tab-link';
+        link.title = tabTitle;
+        link.textContent = tabTitle;
+        if (CapsuleStorage.isSafeHttpUrl(tabUrl)) {
+          link.href = tabUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+
+        tabInfo.appendChild(iconSlot);
+        tabInfo.appendChild(link);
+
+        const rowActions = document.createElement('div');
+        rowActions.className = 'tab-row-actions';
+
+        const restoreSingleBtn = document.createElement('button');
+        restoreSingleBtn.className = 'tab-restore-single';
+        restoreSingleBtn.dataset.url = tabUrl;
+        restoreSingleBtn.title = 'Open Tab';
+        restoreSingleBtn.textContent = '↗';
+
+        const deleteSingleBtn = document.createElement('button');
+        deleteSingleBtn.className = 'tab-delete-single';
+        deleteSingleBtn.dataset.index = String(idx);
+        deleteSingleBtn.title = 'Remove Tab';
+        deleteSingleBtn.textContent = '✕';
+
+        rowActions.appendChild(restoreSingleBtn);
+        rowActions.appendChild(deleteSingleBtn);
+
+        row.appendChild(checkbox);
+        row.appendChild(tabInfo);
+        row.appendChild(rowActions);
+        tabRowsWrapper.appendChild(row);
+      });
+
+      const tabCheckboxes = card.querySelectorAll('.tab-select-checkbox');
+
+      // Toggle Tab List & Lazily Populate Cached Chrome Favicons
+      let faviconsLoaded = false;
       toggleBtn.addEventListener('click', () => {
-        tabsContainer.classList.toggle('open');
-        toggleBtn.textContent = tabsContainer.classList.contains('open') ? `▲ Hide Tabs` : `▼ View ${cap.tabCount} Tabs`;
+        const isOpen = tabsContainer.classList.toggle('open');
+        toggleBtn.textContent = isOpen ? `▲ Hide Tabs` : `▼ View ${cap.tabCount} Tabs`;
+
+        if (isOpen && !faviconsLoaded) {
+          faviconsLoaded = true;
+          faviconSlots.forEach(({ slot, url }) => {
+            const cachedUrl = getCachedFaviconUrl(url);
+            if (!cachedUrl) {
+              return;
+            }
+            const img = document.createElement('img');
+            img.className = 'tab-favicon';
+            img.alt = '';
+            img.addEventListener('error', () => {
+              const fallback = document.createElement('span');
+              fallback.className = 'tab-favicon-slot';
+              fallback.textContent = '🌐';
+              img.replaceWith(fallback);
+            });
+            img.src = cachedUrl;
+            slot.replaceWith(img);
+          });
+        }
       });
 
       // Selection State Helper
@@ -284,6 +357,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       capsuleList.appendChild(card);
     });
+  }
+
+  function getCachedFaviconUrl(tabUrl) {
+    if (!CapsuleStorage.isSafeHttpUrl(tabUrl)) {
+      return null;
+    }
+    return chrome.runtime.getURL('/_favicon/?pageUrl=' + encodeURIComponent(tabUrl) + '&size=16');
   }
 
   function escapeHtml(str) {

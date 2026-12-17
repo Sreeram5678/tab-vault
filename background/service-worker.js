@@ -32,9 +32,15 @@ async function stashWindow(windowId, customTitle, customTags) {
   }
 
   const title = customTitle || `Workspace (${filteredTabs.length} Tabs)`;
+  const sanitizedTabs = filteredTabs.map(t => ({
+    title: t.title,
+    url: t.url,
+    favIconUrl: CapsuleStorage.sanitizeFavIconUrl(t.favIconUrl, t.url),
+    pinned: !!t.pinned
+  }));
   const savedCapsule = await CapsuleStorage.saveCapsule({
     title,
-    tabs: filteredTabs,
+    tabs: sanitizedTabs,
     tags: customTags || ['Workspace']
   });
 

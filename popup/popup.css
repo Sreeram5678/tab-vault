@@ -1,55 +1,9 @@
 /* Tab Vault Popup — Warm Editorial & Minimalist Light Theme */
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-:root {
-  --bg: #f4efe9;
-  --bg-gradient: linear-gradient(145deg, #f7f3ee 0%, #ece4da 100%);
-  --card-bg: #ffffff;
-  --card-border: rgba(190, 172, 155, 0.28);
-  --card-border-hover: rgba(140, 118, 98, 0.45);
-  
-  --text-main: #231f1d;
-  --text-sub: #6b6058;
-  --text-muted: #9e9187;
-  
-  --primary-bg: #1e2229;
-  --primary-hover: #323843;
-  --accent-color: #4b6275;
-  --accent-sand: #d8b284;
-  --accent-terracotta: #b87352;
-  --accent-subtle: #f0e6dc;
-  --accent-subtle-hover: #e5d8cb;
-  
-  --radius-xs: 5px;
-  --radius-sm: 9px;
-  --radius-md: 13px;
-  --radius-lg: 16px;
-  --radius-pill: 9999px;
-  
-  --shadow-sm: 0 2px 8px rgba(70, 50, 35, 0.04);
-  --shadow-md: 0 6px 20px -4px rgba(70, 50, 35, 0.09);
-  --shadow-button: 0 3px 12px rgba(30, 34, 41, 0.18);
-  
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition: all 0.2s var(--ease-out);
-}
-
 body {
   width: 350px;
   min-height: 460px;
-  background: var(--bg-gradient);
-  background-attachment: fixed;
-  color: var(--text-main);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Georgia, serif;
-  font-size: 13px;
-  line-height: 1.4;
   user-select: none;
-  -webkit-font-smoothing: antialiased;
 }
 
 .app-container {
@@ -66,44 +20,6 @@ body {
   justify-content: space-between;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--card-border);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.brand-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  background: var(--primary-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent-sand);
-  box-shadow: 0 3px 10px rgba(30, 34, 41, 0.2);
-}
-
-.brand-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.brand-title {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--text-main);
-  text-transform: uppercase;
-  font-family: Georgia, serif;
-}
-
-.brand-subtitle {
-  font-size: 11px;
-  color: var(--text-sub);
-  font-weight: 400;
 }
 
 .btn-sidepanel {
@@ -191,40 +107,13 @@ body {
 
 /* ── INPUTS & FORM ── */
 .input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
   margin-bottom: 12px;
 }
 
-.input-icon {
-  position: absolute;
-  left: 12px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
 .input-wrapper input {
-  width: 100%;
   background: #fbf8f5;
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-sm);
   padding: 10px 12px 10px 36px;
-  color: var(--text-main);
   font-size: 12.5px;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  outline: none;
-  transition: var(--transition);
-}
-
-.input-wrapper input::placeholder {
-  color: var(--text-muted);
-}
-
-.input-wrapper input:focus {
-  border-color: var(--accent-terracotta);
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(184, 115, 82, 0.15);
 }
 
 .setting-row {
@@ -299,35 +188,15 @@ input:checked + .toggle-track:before {
 
 /* ── BUTTONS ── */
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
   width: 100%;
   border: none;
-  border-radius: var(--radius-sm);
   padding: 10px 16px;
   font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .btn:active {
   transform: scale(0.98);
-}
-
-.btn-primary {
-  background: var(--primary-bg);
-  color: #ffffff;
-  box-shadow: var(--shadow-button);
-}
-
-.btn-primary:hover {
-  background: var(--primary-hover);
-  box-shadow: 0 5px 16px rgba(30, 34, 41, 0.28);
-  transform: translateY(-1px);
 }
 
 /* ── RECENT CAPSULES MINI LIST ── */
@@ -408,8 +277,4 @@ input:checked + .toggle-track:before {
   color: #ffffff;
   border-color: var(--primary-bg);
   transform: translateY(-1px);
-}
-
-.hidden {
-  display: none !important;
 }

@@ -108,16 +108,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str).replace(/[&<>"']/g, (m) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;'
-    }[m]));
-  }
-
   await renderRecentCapsules();
 });

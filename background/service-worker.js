@@ -69,17 +69,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       } else if (message.type === 'RESTORE_CAPSULE_WINDOW') {
         const { capsuleId } = message;
-        const capsules = await CapsuleStorage.getCapsules();
-        const target = capsules.find(c => c.id === capsuleId);
+        const rawCapsules = await CapsuleStorage.getCapsules();
+        const capsules = Array.isArray(rawCapsules) ? rawCapsules : [];
+        const target = capsules.find(c => c && typeof c === 'object' && c.id === capsuleId);
 
-        if (!target || !target.tabs || target.tabs.length === 0) {
+        if (!target || !Array.isArray(target.tabs) || target.tabs.length === 0) {
           sendResponse({ success: false, error: 'Vault not found or empty.' });
           return;
         }
 
         const validUrls = target.tabs
+          .filter(t => t && typeof t === 'object' && typeof t.url === 'string')
           .map(t => t.url)
-          .filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+          .filter(u => u.startsWith('http://') || u.startsWith('https://'));
 
         if (validUrls.length === 0) {
           sendResponse({ success: false, error: 'No valid web URLs in this vault.' });

@@ -72,20 +72,36 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function renderCapsules(filterQuery = '') {
     capsuleList.innerHTML = '';
-    
-    let filtered = allCapsules;
+
+    const safeCapsules = Array.isArray(allCapsules)
+      ? allCapsules.filter(cap => cap && typeof cap === 'object')
+      : [];
+
+    let filtered = safeCapsules;
     if (filterQuery) {
-      filtered = allCapsules.filter(cap => {
-        const titleMatch = cap.title.toLowerCase().includes(filterQuery);
-        const tagMatch = cap.tags.some(t => t.toLowerCase().includes(filterQuery));
-        const urlMatch = cap.tabs.some(t => (t.url && t.url.toLowerCase().includes(filterQuery)) || (t.title && t.title.toLowerCase().includes(filterQuery)));
+      filtered = safeCapsules.filter(cap => {
+        const title = typeof cap.title === 'string' ? cap.title : '';
+        const tags = Array.isArray(cap.tags) ? cap.tags.filter(t => typeof t === 'string') : [];
+        const tabs = Array.isArray(cap.tabs) ? cap.tabs.filter(t => t && typeof t === 'object') : [];
+
+        const titleMatch = title.toLowerCase().includes(filterQuery);
+        const tagMatch = tags.some(t => t.toLowerCase().includes(filterQuery));
+        const urlMatch = tabs.some(t =>
+          (typeof t.url === 'string' && t.url.toLowerCase().includes(filterQuery)) ||
+          (typeof t.title === 'string' && t.title.toLowerCase().includes(filterQuery))
+        );
         return titleMatch || tagMatch || urlMatch;
       });
     }
 
     // Update Footer Stats
-    const totalTabs = allCapsules.reduce((sum, c) => sum + (c.tabCount || 0), 0);
-    footerStats.textContent = `${allCapsules.length} Vaults · ${totalTabs} Saved Tabs`;
+    const totalTabs = safeCapsules.reduce((sum, c) => {
+      const count = Array.isArray(c.tabs)
+        ? c.tabs.length
+        : (typeof c.tabCount === 'number' && Number.isFinite(c.tabCount) ? c.tabCount : 0);
+      return sum + count;
+    }, 0);
+    footerStats.textContent = `${safeCapsules.length} Vaults · ${totalTabs} Saved Tabs`;
 
     if (filtered.length === 0) {
       capsuleList.innerHTML = `
@@ -101,25 +117,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     filtered.forEach(cap => {
+      const capId = typeof cap.id === 'string' ? cap.id : '';
+      const capTitle = typeof cap.title === 'string' && cap.title ? cap.title : 'Untitled Vault';
+      const capDate = typeof cap.createdDateStr === 'string' ? cap.createdDateStr : '';
+      const capTags = Array.isArray(cap.tags) ? cap.tags.filter(t => typeof t === 'string') : [];
+      const capTabs = Array.isArray(cap.tabs) ? cap.tabs.filter(t => t && typeof t === 'object') : [];
+      const capTabCount = capTabs.length;
+
       const card = document.createElement('div');
       card.className = 'capsule-card';
 
       card.innerHTML = `
         <div class="capsule-header">
           <div>
-            <div class="capsule-title">${escapeHtml(cap.title)}</div>
-            <div class="capsule-date">${escapeHtml(cap.createdDateStr)}</div>
+            <div class="capsule-title">${escapeHtml(capTitle)}</div>
+            <div class="capsule-date">${escapeHtml(capDate)}</div>
           </div>
           <button class="btn-danger-text delete-cap-btn" title="Delete Vault">Delete</button>
         </div>
 
         <div class="capsule-meta">
-          ${cap.tags.map(t => `<span class="tag-badge">${escapeHtml(t)}</span>`).join('')}
-          <span class="tab-count-text">${cap.tabCount} tabs</span>
+          ${capTags.map(t => `<span class="tag-badge">${escapeHtml(t)}</span>`).join('')}
+          <span class="tab-count-text">${capTabCount} tabs</span>
         </div>
 
         <div class="capsule-actions">
-          <button class="tab-items-toggle">▼ View ${cap.tabCount} Tabs</button>
+          <button class="tab-items-toggle">▼ View ${capTabCount} Tabs</button>
           <button class="btn btn-primary restore-win-btn">Restore Window ↗</button>
         </div>
 
@@ -134,19 +157,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
           </div>
           <div class="tab-rows-wrapper">
-            ${cap.tabs.map((t, idx) => `
+            ${capTabs.map((t, idx) => {
+              const tabUrl = typeof t.url === 'string' ? t.url : '';
+              const tabTitle = typeof t.title === 'string' && t.title ? t.title : (tabUrl || 'Untitled Tab');
+              const tabFavicon = typeof t.favIconUrl === 'string' ? t.favIconUrl : '';
+              return `
               <div class="tab-row" data-index="${idx}">
-                <input type="checkbox" class="tab-select-checkbox" data-index="${idx}" data-url="${escapeHtml(t.url)}">
+                <input type="checkbox" class="tab-select-checkbox" data-index="${idx}" data-url="${escapeHtml(tabUrl)}">
                 <div class="tab-info">
-                  ${t.favIconUrl ? `<img src="${escapeHtml(t.favIconUrl)}" class="tab-favicon" onerror="this.style.display='none'">` : '🌐'}
-                  <a href="${escapeHtml(t.url)}" target="_blank" class="tab-link" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</a>
+                  ${tabFavicon ? `<img src="${escapeHtml(tabFavicon)}" class="tab-favicon" onerror="this.style.display='none'">` : '🌐'}
+                  <a href="${escapeHtml(tabUrl)}" target="_blank" class="tab-link" title="${escapeHtml(tabTitle)}">${escapeHtml(tabTitle)}</a>
                 </div>
                 <div class="tab-row-actions">
-                  <button class="tab-restore-single" data-url="${escapeHtml(t.url)}" title="Open Tab">↗</button>
+                  <button class="tab-restore-single" data-url="${escapeHtml(tabUrl)}" title="Open Tab">↗</button>
                   <button class="tab-delete-single" data-index="${idx}" title="Remove Tab">✕</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -164,7 +192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Toggle Tab List
       toggleBtn.addEventListener('click', () => {
         tabsContainer.classList.toggle('open');
-        toggleBtn.textContent = tabsContainer.classList.contains('open') ? `▲ Hide Tabs` : `▼ View ${cap.tabCount} Tabs`;
+        toggleBtn.textContent = tabsContainer.classList.contains('open') ? `▲ Hide Tabs` : `▼ View ${capTabCount} Tabs`;
       });
 
       // Selection State Helper
@@ -221,7 +249,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (checkedIndices.length === 0) return;
 
-        await CapsuleStorage.removeTabsFromCapsule(cap.id, checkedIndices);
+        await CapsuleStorage.removeTabsFromCapsule(capId, checkedIndices);
         await loadCapsules();
       });
 
@@ -232,7 +260,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const response = await chrome.runtime.sendMessage({
           type: 'RESTORE_CAPSULE_WINDOW',
-          capsuleId: cap.id
+          capsuleId: capId
         });
 
         if (!response || !response.success) {
@@ -256,7 +284,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             deleteCapBtn.style.color = '';
           }, 3000);
         } else {
-          await CapsuleStorage.deleteCapsule(cap.id);
+          await CapsuleStorage.deleteCapsule(capId);
           await loadCapsules();
         }
       });
@@ -277,7 +305,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.addEventListener('click', async (e) => {
           e.preventDefault();
           const index = parseInt(btn.getAttribute('data-index'), 10);
-          await CapsuleStorage.removeTabsFromCapsule(cap.id, [index]);
+          await CapsuleStorage.removeTabsFromCapsule(capId, [index]);
           await loadCapsules();
         });
       });

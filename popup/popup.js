@@ -68,24 +68,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Render Recent Capsules
   async function renderRecentCapsules() {
-    const capsules = await CapsuleStorage.getCapsules();
+    const rawCapsules = await CapsuleStorage.getCapsules();
+    const capsules = Array.isArray(rawCapsules)
+      ? rawCapsules.filter(cap => cap && typeof cap === 'object')
+      : [];
     if (capsulesCount) capsulesCount.textContent = capsules.length;
     recentList.innerHTML = '';
 
-    if (!capsules || capsules.length === 0) {
+    if (capsules.length === 0) {
       recentList.innerHTML = '<div style="color:var(--text-sub); font-size:11px; text-align:center; padding:12px;">No vaults saved yet.</div>';
       return;
     }
 
     capsules.slice(0, 3).forEach(cap => {
+      const capId = typeof cap.id === 'string' ? cap.id : '';
+      const capTitle = typeof cap.title === 'string' && cap.title ? cap.title : 'Untitled Vault';
+      const capTabCount = Array.isArray(cap.tabs)
+        ? cap.tabs.length
+        : (typeof cap.tabCount === 'number' && Number.isFinite(cap.tabCount) ? cap.tabCount : 0);
+      const capDate = typeof cap.createdDateStr === 'string' ? cap.createdDateStr : '';
+
       const card = document.createElement('div');
       card.className = 'mini-card';
       card.innerHTML = `
         <div>
-          <div class="mini-title">${escapeHtml(cap.title)}</div>
-          <div class="mini-meta">${cap.tabCount} tabs • ${escapeHtml(cap.createdDateStr)}</div>
+          <div class="mini-title">${escapeHtml(capTitle)}</div>
+          <div class="mini-meta">${capTabCount} tabs • ${escapeHtml(capDate)}</div>
         </div>
-        <button class="restore-btn" data-id="${cap.id}">Restore</button>
+        <button class="restore-btn" data-id="${escapeHtml(capId)}">Restore</button>
       `;
 
       const restoreBtn = card.querySelector('.restore-btn');
@@ -94,7 +104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         restoreBtn.textContent = 'Opening...';
         const response = await chrome.runtime.sendMessage({
           type: 'RESTORE_CAPSULE_WINDOW',
-          capsuleId: cap.id
+          capsuleId: capId
         });
         if (!response || !response.success) {
           alert('Failed to restore vault: ' + (response ? response.error : 'Unknown error'));

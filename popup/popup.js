@@ -80,12 +80,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     capsules.slice(0, 3).forEach(cap => {
       const card = document.createElement('div');
       card.className = 'mini-card';
+      const safeTabCount = Number.isFinite(Number(cap.tabCount)) ? Math.max(0, Math.trunc(Number(cap.tabCount))) : 0;
       card.innerHTML = `
         <div>
           <div class="mini-title">${escapeHtml(cap.title)}</div>
-          <div class="mini-meta">${cap.tabCount} tabs • ${escapeHtml(cap.createdDateStr)}</div>
+          <div class="mini-meta">${escapeHtml(String(safeTabCount))} tabs • ${escapeHtml(cap.createdDateStr)}</div>
         </div>
-        <button class="restore-btn" data-id="${cap.id}">Restore</button>
+        <button class="restore-btn" data-id="${escapeHtml(cap.id)}">Restore</button>
       `;
 
       const restoreBtn = card.querySelector('.restore-btn');
@@ -108,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function escapeHtml(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str).replace(/[&<>"']/g, (m) => ({
       '&': '&amp;',
       '<': '&lt;',

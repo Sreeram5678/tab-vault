@@ -81,11 +81,72 @@
       try {
         const parsed = JSON.parse(jsonStr);
         if (!Array.isArray(parsed)) throw new Error("Import data must be a JSON array of capsules.");
-        
+
+        const isPlainObject = (val) => val !== null && typeof val === "object" && !Array.isArray(val);
+        const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+        const usedIds = new Set();
+
+        const validated = parsed.map((item, idx) => {
+          if (!isPlainObject(item)) {
+            throw new Error(`Invalid capsule at index ${idx}: expected an object.`);
+          }
+          if (typeof item.title !== "string") {
+            throw new Error(`Invalid capsule at index ${idx}: title must be a string.`);
+          }
+          if (typeof item.createdDateStr !== "string") {
+            throw new Error(`Invalid capsule at index ${idx}: createdDateStr must be a string.`);
+          }
+          if (!Array.isArray(item.tags) || !item.tags.every(t => typeof t === "string")) {
+            throw new Error(`Invalid capsule at index ${idx}: tags must be an array of strings.`);
+          }
+          if (!Array.isArray(item.tabs)) {
+            throw new Error(`Invalid capsule at index ${idx}: tabs must be an array.`);
+          }
+
+          const normalizedTabs = item.tabs.map((t, tabIdx) => {
+            if (!isPlainObject(t)) {
+              throw new Error(`Invalid tab at capsule ${idx}, tab ${tabIdx}: expected an object.`);
+            }
+            if (typeof t.url !== "string") {
+              throw new Error(`Invalid tab at capsule ${idx}, tab ${tabIdx}: url must be a string.`);
+            }
+            if (t.title !== undefined && typeof t.title !== "string") {
+              throw new Error(`Invalid tab at capsule ${idx}, tab ${tabIdx}: title must be a string.`);
+            }
+            if (t.favIconUrl !== undefined && typeof t.favIconUrl !== "string") {
+              throw new Error(`Invalid tab at capsule ${idx}, tab ${tabIdx}: favIconUrl must be a string.`);
+            }
+            return {
+              title: t.title || t.url || 'Untitled Tab',
+              url: t.url,
+              favIconUrl: t.favIconUrl || '',
+              pinned: !!t.pinned
+            };
+          });
+
+          let safeId;
+          if (typeof item.id === "string" && SAFE_ID_RE.test(item.id) && !usedIds.has(item.id)) {
+            safeId = item.id;
+          } else {
+            safeId = "cap_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).substring(2, 7);
+          }
+          usedIds.add(safeId);
+
+          return {
+            id: safeId,
+            title: item.title,
+            createdMs: (typeof item.createdMs === "number" && Number.isFinite(item.createdMs)) ? item.createdMs : Date.now(),
+            createdDateStr: item.createdDateStr,
+            tabCount: normalizedTabs.length,
+            tags: item.tags.slice(),
+            tabs: normalizedTabs
+          };
+        });
+
         const existing = await this.getCapsules();
-        const combined = [...parsed, ...existing];
+        const combined = [...validated, ...existing];
         await chrome.storage.local.set({ timeCapsules: combined });
-        return { success: true, count: parsed.length };
+        return { success: true, count: validated.length };
       } catch (err) {
         return { success: false, error: err.message };
       }
